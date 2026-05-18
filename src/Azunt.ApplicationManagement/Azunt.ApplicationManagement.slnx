@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Azunt.ApplicationManagement/Azunt.ApplicationManagement.csproj" />
+  <Project Path="Azunt.SqlServer/Azunt.SqlServer.sqlproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="Azunt.Web/Azunt.Web.csproj" />
+</Solution>

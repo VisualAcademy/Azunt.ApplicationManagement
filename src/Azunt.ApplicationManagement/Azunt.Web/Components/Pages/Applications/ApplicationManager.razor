@@ -1,0 +1,307 @@
+@page "/applications"
+@rendermode InteractiveServer
+@inject IApplicationRepository ApplicationRepository
+
+<PageTitle>Applications</PageTitle>
+
+<h1>Applications</h1>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Search Field</label>
+                <select class="form-select" @bind="searchField">
+                    <option value="">All</option>
+                    <option value="AppId">AppId</option>
+                    <option value="AppStatus">AppStatus</option>
+                    <option value="AppType">AppType</option>
+                    <option value="CandidateId">CandidateId</option>
+                    <option value="FormId">FormId</option>
+                    <option value="Status">Status</option>
+                    <option value="LicenseType">LicenseType</option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">Search</label>
+                <input class="form-control" @bind="searchQuery" @bind:event="oninput" />
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100" @onclick="SearchAsync">Search</button>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-success w-100" @onclick="NewAsync">New</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+                <tr>
+                    <th><button class="btn btn-link p-0" @onclick='() => SetSort("Id")'>Id</button></th>
+                    <th><button class="btn btn-link p-0" @onclick='() => SetSort("AppId")'>AppId</button></th>
+                    <th>AppType</th>
+                    <th>AppStatus</th>
+                    <th>Status</th>
+                    <th>EmployeeId</th>
+                    <th>InvestigationId</th>
+                    <th>DateIssued</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (Application item in items)
+                {
+                    <tr>
+                        <td>@item.Id</td>
+                        <td>@item.AppId</td>
+                        <td>@item.AppType</td>
+                        <td>@item.AppStatus</td>
+                        <td>@item.Status</td>
+                        <td>@item.EmployeeId</td>
+                        <td>@item.InvestigationId</td>
+                        <td>@item.DateIssued?.ToString("yyyy-MM-dd")</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => EditAsync(item.Id)">Edit</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => ConfirmDelete(item.Id)">Delete</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center">
+        <span>Total: @totalCount</span>
+        <div>
+            <button class="btn btn-outline-secondary btn-sm me-1" disabled="@(pageIndex == 0)" @onclick="PreviousPageAsync">Prev</button>
+            <span class="mx-2">Page @(pageIndex + 1)</span>
+            <button class="btn btn-outline-secondary btn-sm" disabled="@((pageIndex + 1) * pageSize >= totalCount)" @onclick="NextPageAsync">Next</button>
+        </div>
+    </div>
+}
+
+@if (showEditor)
+{
+    <div class="modal show d-block" tabindex="-1" style="background: rgba(0,0,0,.35);">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(selected.Id == 0 ? "New Application" : $"Edit Application #{selected.Id}")</h5>
+                    <button type="button" class="btn-close" @onclick="CloseEditor"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">AppId</label>
+                            <InputText class="form-control" @bind-Value="selected.AppId" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">AppType</label>
+                            <InputText class="form-control" @bind-Value="selected.AppType" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">AppStatus</label>
+                            <InputText class="form-control" @bind-Value="selected.AppStatus" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Status</label>
+                            <InputText class="form-control" @bind-Value="selected.Status" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">CandidateId</label>
+                            <InputText class="form-control" @bind-Value="selected.CandidateId" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">FormId</label>
+                            <InputText class="form-control" @bind-Value="selected.FormId" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">EmployeeId</label>
+                            <InputNumber class="form-control" @bind-Value="selected.EmployeeId" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">InvestigationId</label>
+                            <InputNumber class="form-control" @bind-Value="selected.InvestigationId" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">VendorId</label>
+                            <InputNumber class="form-control" @bind-Value="selected.VendorId" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">ContactId</label>
+                            <InputNumber class="form-control" @bind-Value="selected.ContactId" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">PortalName</label>
+                            <InputText class="form-control" @bind-Value="selected.PortalName" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Language</label>
+                            <InputText class="form-control" @bind-Value="selected.Language" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CloseEditor">Cancel</button>
+                    <button class="btn btn-primary" @onclick="SaveAsync">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showDelete)
+{
+    <div class="modal show d-block" tabindex="-1" style="background: rgba(0,0,0,.35);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Delete Application</h5>
+                    <button type="button" class="btn-close" @onclick="CloseDelete"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Delete application #@deleteId?</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CloseDelete">Cancel</button>
+                    <button class="btn btn-danger" @onclick="DeleteAsync">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Application> items = new();
+    private Application selected = new();
+    private bool isLoading;
+    private bool showEditor;
+    private bool showDelete;
+    private long deleteId;
+    private int pageIndex;
+    private int pageSize = 10;
+    private int totalCount;
+    private string searchField = string.Empty;
+    private string searchQuery = string.Empty;
+    private string sortOrder = "IdDesc";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+
+        ArticleSet<Application, int> result = await ApplicationRepository.GetAllAsync(
+            pageIndex,
+            pageSize,
+            searchField,
+            searchQuery,
+            sortOrder,
+            0L);
+
+        items = result.Items.ToList();
+        totalCount = result.TotalCount;
+        isLoading = false;
+    }
+
+    private async Task SearchAsync()
+    {
+        pageIndex = 0;
+        await LoadAsync();
+    }
+
+    private Task NewAsync()
+    {
+        selected = new Application
+        {
+            Active = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            DateIssued = DateTimeOffset.UtcNow,
+            PortalName = "Hawaso",
+            Language = "en-US"
+        };
+        showEditor = true;
+        return Task.CompletedTask;
+    }
+
+    private async Task EditAsync(long id)
+    {
+        selected = await ApplicationRepository.GetByIdAsync(id);
+        showEditor = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (selected.Id == 0)
+        {
+            await ApplicationRepository.AddAsync(selected);
+        }
+        else
+        {
+            await ApplicationRepository.UpdateAsync(selected);
+        }
+
+        CloseEditor();
+        await LoadAsync();
+    }
+
+    private void CloseEditor()
+    {
+        showEditor = false;
+    }
+
+    private void ConfirmDelete(long id)
+    {
+        deleteId = id;
+        showDelete = true;
+    }
+
+    private async Task DeleteAsync()
+    {
+        await ApplicationRepository.DeleteAsync(deleteId);
+        CloseDelete();
+        await LoadAsync();
+    }
+
+    private void CloseDelete()
+    {
+        showDelete = false;
+        deleteId = 0;
+    }
+
+    private async Task PreviousPageAsync()
+    {
+        if (pageIndex > 0)
+        {
+            pageIndex--;
+            await LoadAsync();
+        }
+    }
+
+    private async Task NextPageAsync()
+    {
+        if ((pageIndex + 1) * pageSize < totalCount)
+        {
+            pageIndex++;
+            await LoadAsync();
+        }
+    }
+
+    private async Task SetSort(string field)
+    {
+        sortOrder = sortOrder == field ? field + "Desc" : field;
+        await LoadAsync();
+    }
+}
